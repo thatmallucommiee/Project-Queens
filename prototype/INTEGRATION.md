@@ -2,19 +2,18 @@
 
 Branch: `experiment/touch-input-overlay`
 
-## What is implemented
+## HUD design
 
-`prototype/TouchControlsView.java` is a first-pass multi-touch overlay. It draws:
+`prototype/TouchControlsView.java` now draws a custom dark forged-metal HUD with restrained amber/gold edging and ivory glyphs. It is an original visual implementation informed by the supplied Sekiro Native APK's custom UI direction; it does not extract, copy, or redistribute that APK's proprietary UI assets.
 
-- Left virtual movement stick.
-- Right virtual camera stick.
-- A/B/X/Y face buttons.
-- LB/RB shoulder buttons.
-- Back and Start buttons.
+Controls drawn:
+- Left movement stick and right camera stick.
+- A: jump glyph; B: dodge glyph; X: strike glyph; Y: interaction glyph.
+- L1/R1 shoulder buttons with shield/web-style glyphs.
+- LT/RT trigger plates, sent as analog trigger values through `Native.padAxes()`.
+- View/Menu utility buttons.
 
-It sends stick values through `Native.padAxes()` and button transitions through `Native.padKey()`, using the existing native controller bridge. It includes pointer-ID tracking, simultaneous touch support, button release handling, ACTION_CANCEL cleanup, and cleanup when detached.
-
-The face-button source codes are deliberately reversed to compensate for the native `SWAP_FACE_BUTTONS` mapping in the inspected XInput bridge. This must still be verified in-game.
+The button plates have pressed states, pointer-ID tracking, simultaneous touch support, and release handling for ACTION_UP, ACTION_POINTER_UP, ACTION_CANCEL and view detach. The four face-button source codes remain reversed to compensate for `SWAP_FACE_BUTTONS=1` in the inspected native XInput bridge.
 
 ## Integration into the Android source tree
 
@@ -22,46 +21,42 @@ The prototype file belongs at:
 
 `android/app/src/main/java/com/tj/spidermandroid/TouchControlsView.java`
 
-It is currently stored under `prototype/` in this repository because the complete Android application source tree and Gradle project have not been imported into Project QUEENS. Do not treat this repository branch as a buildable APK project yet.
+It is stored under `prototype/` in this repository because the complete Android application source tree and Gradle project have not been imported into Project QUEENS. This repository branch is not yet a buildable APK project.
 
 In `GameActivity.java`:
 
-1. Add a field:
-   `private TouchControlsView touchControls;`
-2. In `onCreate()`, after `super.onCreate()`, after the broken-library/layout guard, and after `Native.init()`, add the overlay after the existing StatsView so it is above the SDL surface and stats:
+1. Add a field: `private TouchControlsView touchControls;`
+2. In `onCreate()`, after `Native.init()` and after the existing StatsView is added, attach the overlay above the SDL surface:
    ```java
    touchControls = new TouchControlsView(this);
    mLayout.addView(touchControls, new RelativeLayout.LayoutParams(
            ViewGroup.LayoutParams.MATCH_PARENT,
            ViewGroup.LayoutParams.MATCH_PARENT));
    ```
-3. In `onPause()`, before or alongside `RawPad.release()`, add:
+3. In `onPause()`, add:
    ```java
    if (touchControls != null) touchControls.releaseControls();
    ```
 
-Do not add a second overlay if one already exists in the source tree. Re-fetch and inspect the current GameActivity before applying this integration.
+Do not add a second overlay if one already exists. Inspect the actual current GameActivity before integration.
 
-## Known limitations — prototype only
+## Known limitations
 
-- No compile, APK build, or device test has been performed. The source tree/build configuration is not present in this repository yet.
-- Button placement and size are fixed proportional coordinates, not user-configurable.
-- No opacity, size, layout editor, or hide/show settings.
-- The overlay consumes all touch events while visible. This is intentional for the first controller prototype but may prevent native touch UI or mouse interaction from receiving events.
-- The right stick is sent as XInput right-stick axes. Whether this produces the expected camera control in this game's runtime must be tested.
-- No dead-zone curve, acceleration, sensitivity setting, or edge-case testing on the target phone has been completed.
-- The overlay currently uses a simple button layout; it does not claim to reproduce the game's official controller artwork or exact control layout.
+- No compile, APK build, or device test has been performed.
+- Layout is proportional and landscape-oriented; there is no user-facing layout editor, opacity slider, resize control, or hide/show toggle yet.
+- The overlay consumes touch events while visible and may block native touch/mouse interactions.
+- A/B/X/Y actions, the camera stick, and trigger behavior must be verified in the actual game.
+- LT/RT use the trigger parameters of `Native.padAxes()`; confirm the JNI bridge maps those values to XInput trigger state as expected.
+- The visual treatment is a custom approximation of the supplied APK's dark/metallic UI direction, not a pixel-exact reproduction.
 
 ## Required validation before merge
 
-1. Build the actual Android project with this class integrated.
-2. Verify all four face buttons in a game menu and during gameplay; check that labels match actions.
-3. Verify LB/RB and Start/Back.
-4. Verify movement and camera sticks independently and together.
-5. Interrupt multi-touch, rotate/recreate the activity if supported, and background/resume the app. Confirm no stuck buttons or axes.
-6. Record the exact build commit, device logs, game scene, and observed result.
-7. Only merge this branch after the device test passes. Otherwise keep it experimental and document the failure.
+1. Integrate into the real Android source tree and build.
+2. Verify A/B/X/Y and L1/R1 in a game menu and during gameplay.
+3. Verify LT/RT produce the intended trigger actions.
+4. Verify movement and camera sticks independently and simultaneously.
+5. Test multi-touch interruption, activity pause/resume and rotation if supported; confirm no stuck inputs.
+6. Capture a device screenshot and logs, and record the exact tested build commit.
+7. Keep this branch experimental until device validation passes.
 
-## Safety fallback
-
-If the overlay causes stuck input or blocks required interactions, remove the overlay from GameActivity and rebuild. The prototype must not be treated as a production-ready fix until the above validation is complete.
+If input sticks or the overlay blocks required interactions, remove it from GameActivity and rebuild. Do not treat the prototype as a production fix before validation.
