@@ -67,3 +67,27 @@ Do not infer internal render resolution from a screenshot's output pixel dimensi
 - Device-side fix verification: **not performed**.
 
 No APK or runtime binary was modified in this audit.
+
+
+## Finding 4 — native XInput bridge and concrete button mapping
+
+Further inspection of the upstream native bridge found:
+
+- `jni64.c` implements `Native.nPadKey` by calling `u32_pad_raw_key`, and `Native.nPadAxes` by calling `u32_pad_raw_axes`.
+- `xinput.c` stores raw Android key codes and six normalized axes, then exposes them through an XInput-compatible state.
+- The current native button table uses Android key codes for face buttons, shoulders, triggers, stick clicks, and D-pad directions. It also swaps the face-button pairs through `SWAP_FACE_BUTTONS`.
+- The raw input bridge is merged with the runtime's existing pad state. The implementation treats raw input as controller 0.
+
+This means a virtual overlay could use the existing JNI bridge without inventing a second XInput implementation. It still needs careful implementation: map each virtual control to the exact Android key code expected by the native table, send down/up transitions, release all held controls when a pointer is cancelled or the activity pauses, and normalize stick axes to the expected -1..1 range.
+
+**Important:** do not map the visible on-screen buttons until the target game’s actual control layout and the native button table are both confirmed. The current source swaps face buttons, so labels and button codes must be tested rather than assumed.
+
+## Revised diagnosis and implementation order
+
+1. The Java surface has no visible touch-to-SDL forwarding path in the inspected implementation.
+2. The native bridge already has a usable raw-controller state path, including key and axis forwarding.
+3. The lowest-risk first prototype is therefore a separate Android overlay view that emits verified raw pad events through the existing JNI bridge, rather than modifying SDL's touch internals first.
+4. Before building that prototype, inspect the complete game/runtime source for any existing virtual DS4 or touch overlay and confirm how the game selects between its DS4 and XInput input paths.
+5. Add diagnostic logging for pointer down/up/cancel and raw pad state transitions. Test that no buttons remain stuck after interruptions, multi-touch cancellation, pause, or activity recreation.
+
+This is a proposed implementation direction, not an implemented or device-tested fix.
