@@ -272,11 +272,6 @@ final class TouchControlsView extends View {
     }
 
     void releaseControls() {
-        for (Integer code : heldPointers.values()) {
-            if (code != TRIGGER_LT && code != TRIGGER_RT && !heldPointers.containsValue(code)) {
-                Native.padKey(code, false);
-            }
-        }
         // Send one release for each distinct held digital button.
         java.util.HashSet<Integer> keys = new java.util.HashSet<>(heldPointers.values());
         for (Integer code : keys) if (code != TRIGGER_LT && code != TRIGGER_RT) Native.padKey(code, false);
