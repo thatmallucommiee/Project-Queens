@@ -22,10 +22,12 @@ import java.util.Map;
  * prototype deliberately uses the existing Native.padKey/padAxes JNI bridge.
  */
 final class TouchControlsView extends View {
-    private static final int KEY_A = 96;
-    private static final int KEY_B = 97;
-    private static final int KEY_X = 99;
-    private static final int KEY_Y = 100;
+    // xinput.c swaps face-button source pairs (SWAP_FACE_BUTTONS=1).
+    // These source codes are intentionally reversed so the drawn labels match XInput A/B/X/Y.
+    private static final int KEY_A = 97;
+    private static final int KEY_B = 96;
+    private static final int KEY_X = 100;
+    private static final int KEY_Y = 99;
     private static final int KEY_LB = 102;
     private static final int KEY_RB = 103;
     private static final int KEY_BACK = 109;
