@@ -144,13 +144,16 @@ final class TouchControlsView extends View {
         } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP
                 || action == MotionEvent.ACTION_CANCEL) {
             if (action == MotionEvent.ACTION_CANCEL) {
-                releaseAll();
+                releaseControls();
                 changed = true;
             } else {
                 if (id == leftPointer) { leftPointer = NONE; leftX = leftY = 0f; changed = true; }
                 if (id == rightPointer) { rightPointer = NONE; rightX = rightY = 0f; changed = true; }
                 Integer key = buttonPointers.remove(id);
-                if (key != null) { Native.padKey(key, false); changed = true; }
+                if (key != null) {
+                    if (!buttonPointers.containsValue(key)) Native.padKey(key, false);
+                    changed = true;
+                }
             }
         }
 
@@ -194,7 +197,7 @@ final class TouchControlsView extends View {
         return (float)Math.sqrt(dx * dx + dy * dy);
     }
 
-    private void releaseAll() {
+    void releaseControls() {
         for (Integer key : buttonPointers.values()) Native.padKey(key, false);
         buttonPointers.clear();
         leftPointer = rightPointer = NONE;
@@ -204,7 +207,7 @@ final class TouchControlsView extends View {
     }
 
     @Override protected void onDetachedFromWindow() {
-        releaseAll();
+        releaseControls();
         super.onDetachedFromWindow();
     }
 }
